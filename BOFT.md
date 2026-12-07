@@ -29,5 +29,13 @@ Changes:
   (stock 15 s) and sysinfo once a day (stock every 2 min, as rd.boft.ru never answers `SYSINFO_UPDATED`); in a
   session it stays every 3 s, and the first beat after the session ends goes out at once (stock: up to 15 s later).
   Each post is a new TLS connection, so with ~45 terminals the idle beats were ~17 KB/s out of rd.boft.ru.
+- `libs/hbb_common` (our fork github.com/ievgeniy88/hbb_common, branch `boft-fae47e02` = upstream's `fae47e02` +
+  one commit; `.gitmodules` points there): **the ID survives a Windows shutdown.** The config's ID and password are
+  encrypted with the machine uid (MachineGuid). While Windows shuts down the registry answers that read with
+  ERROR_WRITE_PROTECT (19), and stock `get_uuid()` then falls back to the key pair: `Config::load` can't decrypt the
+  ID, generates one from the MAC and stores the config encrypted with the key pair, so the next boot can't decrypt
+  it either and the computer keeps the new ID for good (terminals lost their ID after about one restart in 200). On
+  that error the process now exits before it reads or writes the config; other errors keep the fallback. The
+  workflow runs its test (`boft_shutdown_registry_error`).
 - `src/privacy_mode/win_topmost_window.rs`: **a started broker gets 5 s** (stock 1 s) to show its first privacy
   window before it is killed (`BOFT_BROKER_START_WAIT_MILLIS`); B0109 never made it in 1 s.
